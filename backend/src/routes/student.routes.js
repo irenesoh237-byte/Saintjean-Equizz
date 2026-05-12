@@ -17,6 +17,9 @@ router.use(authenticate);
 // GET /api/student/me - Obtenir les informations complètes de l'étudiant connecté
 router.get('/me', studentController.getMe);
 
+// GET /api/student/history - Obtenir l'historique complet de l'étudiant (quizz passés)
+router.get('/history', studentController.getHistory);
+
 // =========================================================
 // --- Routes pour la consultation et la réponse aux Quizz ---
 // =========================================================
@@ -29,6 +32,18 @@ router.get('/quizzes/:id', quizzController.getQuizzDetails);
 
 // POST /api/student/quizzes/:id/submit - Soumettre les réponses à un quizz
 router.post('/quizzes/:id/submit', quizzController.submitReponses);
+
+// =========================================================
+// --- Routes de synchronisation mobile ---
+// =========================================================
+
+const syncController = require('../controllers/sync.controller');
+
+// POST /api/student/sync/upload - Upload batch d'opérations depuis le mobile
+router.post('/sync/upload', syncController.upload);
+
+// GET /api/student/sync/download?since=<timestamp> - Delta download vers le mobile
+router.get('/sync/download', syncController.download);
 
 // =========================================================
 // --- Routes pour les notifications ---

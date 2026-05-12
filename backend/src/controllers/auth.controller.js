@@ -13,7 +13,7 @@ class AuthController {
     const { email, matricule, motDePasse } = req.body;
     const loginIdentifier = email || matricule;
 
-    const { token, utilisateur } = await authService.login(loginIdentifier, motDePasse);
+    const { utilisateur } = await authService.login(loginIdentifier, motDePasse);
 
     // Générer les tokens d'accès et de rafraîchissement
     const jwtService = require('../services/jwt.service');
@@ -23,8 +23,17 @@ class AuthController {
     let role = 'ETUDIANT';
     let additionalInfo = {};
 
-    if (utilisateur.Administrateur) {
+    if (utilisateur.Superadministrateur) {
+      role = 'SUPER-ADMIN';
+    } else if (utilisateur.Administrateur) {
       role = 'ADMIN';
+      additionalInfo = {
+        ecoleId: utilisateur.Administrateur.ecoleId,
+        ecole: utilisateur.Administrateur.Ecole ? {
+          id: utilisateur.Administrateur.Ecole.id,
+          nom: utilisateur.Administrateur.Ecole.nom
+        } : null
+      };
     } else if (utilisateur.Enseignant) {
       role = 'ENSEIGNANT';
       additionalInfo = {
@@ -75,8 +84,17 @@ class AuthController {
     let role = 'ETUDIANT';
     let additionalInfo = {};
 
-    if (utilisateur.Administrateur) {
+    if (utilisateur.Superadministrateur) {
+      role = 'SUPER-ADMIN';
+    } else if (utilisateur.Administrateur) {
       role = 'ADMIN';
+      additionalInfo = {
+        ecoleId: utilisateur.Administrateur.ecoleId,
+        ecole: utilisateur.Administrateur.Ecole ? {
+          id: utilisateur.Administrateur.Ecole.id,
+          nom: utilisateur.Administrateur.Ecole.nom
+        } : null
+      };
     } else if (utilisateur.Enseignant) {
       role = 'ENSEIGNANT';
       additionalInfo = {
@@ -197,10 +215,15 @@ class AuthController {
       // Récupérer l'utilisateur pour générer un nouveau token
       const utilisateur = await db.Utilisateur.findByPk(decoded.id, {
         include: [
-          { model: db.Administrateur, as: 'Administrateur' },
-          { model: db.Enseignant, as: 'Enseignant' },
+          { model: db.Superadministrateur, as: 'Superadministrateur' },
           { 
-            model: db.Etudiant, 
+            model: db.Administrateur,
+            as: 'Administrateur',
+            include: [{ model: db.Ecole, as: 'Ecole' }]
+          },
+          { model: db.Enseignant, as: 'Enseignant' },
+          {
+            model: db.Etudiant,
             as: 'Etudiant',
             include: [{ model: db.Classe, as: 'Classe' }]
           }

@@ -21,8 +21,11 @@ async function seedDatabase() {
 
     // 1. Créer l'école
     const ecole = await db.Ecole.create({
-      nom: 'Saint Jean Ingenieur'
+      nom: 'Saint Jean Ingenieur',
+      domaine: 'saintjeaningenieur.org'
     }, { transaction });
+    
+    console.log('✅ École créée avec ID:', ecole.id);
 
     // 2. Créer l'année académique
     const anneeAcademique = await db.AnneeAcademique.create({
@@ -41,7 +44,7 @@ async function seedDatabase() {
       annee_academique_id: anneeAcademique.id
     }, { transaction });
 
-    const semestre2 = await db.Semestre.create({
+    await db.Semestre.create({
       nom: 'Semestre 2',
       numero: 2,
       dateDebut: '2025-02-01',
@@ -57,24 +60,48 @@ async function seedDatabase() {
       { nom: 'ING3 GC FR', niveau: 'ING3', ecole_id: ecole.id, annee_academique_id: anneeAcademique.id }
     ], { transaction });
 
-    // 5. Créer les utilisateurs (Administrateurs)
-    const adminUser = await db.Utilisateur.create({
+    // 5. Créer les utilisateurs (Superadministrateur et Administrateur)
+    
+    // Créer un superadministrateur
+    const superadminUser = await db.Utilisateur.create({
       nom: 'admin',
       prenom: 'super',
-      email: 'super.admin@saintjeaningenieur.org',
-      motDePasseHash: 'Admin123!'
+      email: 'super.admin@universitesaintjean.org',
+      motDePasseHash: 'Admin123!',
+      role: 'SUPER-ADMIN'
     }, { transaction });
 
-    await db.Administrateur.create({
-      id: adminUser.id
+    const superadmin = await db.Superadministrateur.create({
+      id: superadminUser.id,
+      profil: null
     }, { transaction });
+
+    // Créer un administrateur d'école
+    const adminUser = await db.Utilisateur.create({
+      nom: 'directeur',
+      prenom: 'jean',
+      email: 'jean.directeur@saintjeaningenieur.org',
+      motDePasseHash: 'Admin123!',
+      role: 'ADMIN'
+    }, { transaction });
+
+    console.log('Création admin avec adminUser.id:', adminUser.id, 'et ecole.id:', ecole.id);
+    
+    const admin = await db.Administrateur.create({
+      id: adminUser.id,
+      ecoleId: ecole.id,
+      ecole_id: ecole.id
+    }, { transaction });
+    
+    console.log('✅ Administrateur créé avec ecole_id:', admin.ecole_id);
 
     // 6. Créer les enseignants
     const enseignantUser1 = await db.Utilisateur.create({
       nom: 'dupont',
       prenom: 'marie',
       email: 'marie.dupont@saintjeaningenieur.org',
-      motDePasseHash: 'Prof123!'
+      motDePasseHash: 'Prof123!',
+      role: 'ENSEIGNANT'
     }, { transaction });
 
     const enseignant1 = await db.Enseignant.create({
@@ -86,7 +113,8 @@ async function seedDatabase() {
       nom: 'martin',
       prenom: 'jean',
       email: 'jean.martin@saintjeaningenieur.org',
-      motDePasseHash: 'Prof123!'
+      motDePasseHash: 'Prof123!',
+      role: 'ENSEIGNANT'
     }, { transaction });
 
     const enseignant2 = await db.Enseignant.create({
@@ -99,24 +127,21 @@ async function seedDatabase() {
       code: 'INF401',
       nom: 'Bases de Données Avancées',
       semestre_id: semestre1.id,
-      enseignant_id: enseignant1.id,
-      annee_academique_id: anneeAcademique.id
+      enseignant_id: enseignant1.id
     }, { transaction });
 
     const cours2 = await db.Cours.create({
       code: 'INF402',
       nom: 'Développement Web',
       semestre_id: semestre1.id,
-      enseignant_id: enseignant1.id,
-      annee_academique_id: anneeAcademique.id
+      enseignant_id: enseignant1.id
     }, { transaction });
 
     const cours3 = await db.Cours.create({
       code: 'MAT401',
       nom: 'Analyse Numérique',
       semestre_id: semestre1.id,
-      enseignant_id: enseignant2.id,
-      annee_academique_id: anneeAcademique.id
+      enseignant_id: enseignant2.id
     }, { transaction });
 
     // 8. Associer les cours aux classes
@@ -129,11 +154,13 @@ async function seedDatabase() {
       nom: 'sims',
       prenom: 'gills',
       email: 'gills.sims@saintjeaningenieur.org',
-      motDePasseHash: 'Etudiant123!'
+      motDePasseHash: 'Etudiant123!',
+      role: 'ETUDIANT'
     }, { transaction });
 
     await db.Etudiant.create({
       id: etudiantUser1.id,
+      matriculeUniv: 'UNIV-2024-001',
       matricule: 'ING4-2024-001',
       classe_id: classes[0].id
     }, { transaction });
@@ -147,6 +174,7 @@ async function seedDatabase() {
 
     await db.Etudiant.create({
       id: etudiantUser2.id,
+      matriculeUniv: 'UNIV-2024-002',
       matricule: 'ING4-2024-002',
       classe_id: classes[0].id
     }, { transaction });
@@ -160,6 +188,7 @@ async function seedDatabase() {
 
     await db.Etudiant.create({
       id: etudiantUser3.id,
+      matriculeUniv: 'UNIV-2024-003',
       matricule: 'ING4-2024-003',
       classe_id: classes[1].id
     }, { transaction });
@@ -173,6 +202,7 @@ async function seedDatabase() {
 
     await db.Etudiant.create({
       id: etudiantUser4.id,
+      matriculeUniv: 'UNIV-2223-235',
       matricule: '2223i235',
       classe_id: classes[0].id
     }, { transaction });
@@ -186,11 +216,12 @@ async function seedDatabase() {
 
     await db.Etudiant.create({
       id: etudiantUser5.id,
+      matriculeUniv: 'UNIV-2223-032',
       matricule: '2223i032',
       classe_id: classes[0].id
     }, { transaction });
 
-    // 10. Créer une évaluation
+    // 10. Créer une évaluation (créée par le superadministrateur)
     const evaluation = await db.Evaluation.create({
       titre: 'Évaluation Mi-Parcours - Bases de Données',
       description: 'Évaluation de satisfaction du cours de Bases de Données Avancées',
@@ -199,8 +230,9 @@ async function seedDatabase() {
       datePublication: new Date('2025-11-01T08:00:00'),
       typeEvaluation: 'MI_PARCOURS',
       statut: 'PUBLIEE',
-      administrateur_id: adminUser.id,
-      cours_id: cours1.id
+      superadministrateur_id: superadminUser.id,
+      cours_id: cours1.id,
+      annee_academique_id: anneeAcademique.id
     }, { transaction });
 
     // Associer l'évaluation aux classes
@@ -263,17 +295,36 @@ async function seedDatabase() {
         questions: 5
       },
       credentials: {
+        superadmin: {
+          email: superadminUser.email,
+          password: 'Admin123!',
+          id: superadminUser.id,
+          nom: superadminUser.nom,
+          prenom: superadminUser.prenom
+        },
         admin: {
-          email: 'super.admin@saintjeaningenieur.org',
-          password: 'Admin123!'
+          email: adminUser.email,
+          password: 'Admin123!',
+          id: adminUser.id,
+          nom: adminUser.nom,
+          prenom: adminUser.prenom,
+          ecoleId: ecole.id
         },
         enseignant: {
-          email: 'marie.dupont@saintjeaningenieur.org',
-          password: 'Prof123!'
+          email: enseignantUser1.email,
+          password: 'Prof123!',
+          id: enseignantUser1.id,
+          nom: enseignantUser1.nom,
+          prenom: enseignantUser1.prenom
         },
         etudiant: {
-          email: 'gills.sims@saintjeaningenieur.org',
-          password: 'Etudiant123!'
+          email: etudiantUser1.email,
+          password: 'Etudiant123!',
+          id: etudiantUser1.id,
+          nom: etudiantUser1.nom,
+          prenom: etudiantUser1.prenom,
+          matricule: 'ING4-2024-001',
+          classeId: classes[0].id
         }
       }
     };

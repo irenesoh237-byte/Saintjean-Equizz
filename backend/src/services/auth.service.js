@@ -5,7 +5,6 @@ const generatePassword = require('generate-password');
 const utilisateurRepository = require('../repositories/utilisateur.repository');
 const jwtService = require('./jwt.service');
 const AppError = require('../utils/AppError');
-const db = require('../models');
 
 class AuthService {
   async processAccountClaim(matricule, email, classeId) {
@@ -19,13 +18,13 @@ class AuthService {
     if (etudiant.Utilisateur.motDePasseHash) {
       throw AppError.conflict('Ce compte a déjà été activé.', 'ACCOUNT_ALREADY_ACTIVATED');
     }
-    
+
     // 3. Générer le mot de passe
     const password = generatePassword.generate({ length: 10, numbers: true, strict: true });
-    
+
     // 4. Mettre à jour le mot de passe (le hachage est automatique grâce au Hook)
     await etudiantRepository.setPassword(etudiant.Utilisateur, password);
-    
+
     // 5. Le service appelle le service d'email pour envoyer la notification
     await emailService.sendAccountClaimEmail(etudiant, password);
 
@@ -35,14 +34,14 @@ class AuthService {
   async login(loginIdentifier, password) {
     // 1. Le service appelle le repository pour trouver l'utilisateur
     const utilisateur = await utilisateurRepository.findByLogin(loginIdentifier);
-    
+
     if (!utilisateur) {
       throw AppError.unauthorized('Identifiants invalides.', 'INVALID_CREDENTIALS');
     }
 
     // 2. Le service utilise la méthode du modèle pour vérifier le mot de passe
     const isMatch = await utilisateur.isPasswordMatch(password);
-    
+
     if (!isMatch) {
       throw AppError.unauthorized('Identifiants invalides.', 'INVALID_CREDENTIALS');
     }
@@ -86,6 +85,7 @@ class AuthService {
 
     // 1. Trouver l'utilisateur par email
     const utilisateur = await utilisateurRepository.findByEmail(email);
+    console.log('🔍 Utilisateur trouvé:', utilisateur ? { id: utilisateur.id, email: utilisateur.email } : 'null');
     if (!utilisateur) {
       // Pour des raisons de sécurité, on ne révèle pas si l'email existe ou non
       return { success: true, message: 'Si votre email est enregistré, vous recevrez un lien de réinitialisation.' };
@@ -95,8 +95,8 @@ class AuthService {
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
     const recentTokens = await db.PasswordResetToken.count({
       where: {
-        utilisateurId: utilisateur.id,
-        createdAt: { [db.Sequelize.Op.gte]: oneHourAgo }
+        utilisateur_id: utilisateur.id,
+        created_at: { [db.Sequelize.Op.gte]: oneHourAgo }
       }
     });
 
@@ -109,8 +109,9 @@ class AuthService {
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 heure
 
     // 4. Sauvegarder le token en base
+    console.log('💾 Création du token avec utilisateurId:', utilisateur.id);
     await db.PasswordResetToken.create({
-      utilisateurId: utilisateur.id,
+      utilisateur_id: utilisateur.id,
       token,
       expiresAt,
       ipAddress
@@ -202,7 +203,7 @@ class AuthService {
 
     return { success: true, message: 'Votre mot de passe a été réinitialisé avec succès.' };
   }
-  
+
 }
 
 module.exports = new AuthService();

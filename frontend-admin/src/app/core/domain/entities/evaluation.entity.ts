@@ -1,4 +1,6 @@
 // Domain Entity - Evaluation
+// Updated: Added estArchive property to Evaluation interface
+// Force recompilation timestamp: 2026-02-22T09:07:00
 export interface Evaluation {
   id: number | string;  // Peut être un nombre ou un UUID
   titre: string;
@@ -12,6 +14,7 @@ export interface Evaluation {
   classe?: any;
   quizzId?: number | string;  // Peut être un nombre ou un UUID
   quizz?: Quizz;
+  estArchive?: boolean;
   dateCreation: Date;
   dateModification: Date;
 }
@@ -47,7 +50,9 @@ export interface Question {
   type: 'QCM' | 'ECHELLE' | 'OUI_NON' | 'TEXTE_LIBRE' | 'CHOIX_MULTIPLE' | 'REPONSE_OUVERTE';  // Support des deux formats
   typeQuestion?: 'CHOIX_MULTIPLE' | 'REPONSE_OUVERTE';  // Format backend
   options?: string[];
+  reponseCorrecte?: number | string;  // Index ou lettre de la réponse correcte
   ordre: number;
+  points?: number;  // Points attribués à la question
   quizzId: number | string;  // Peut être un nombre ou un UUID
   dateCreation: Date;
   dateModification: Date;

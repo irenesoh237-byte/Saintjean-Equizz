@@ -28,15 +28,30 @@ const Cours = sequelize.define('Cours', {
     // Permet d'archiver un cours sans le supprimer
   },
 
-  // Ajout du champ anneeAcademiqueId pour lier un cours à une année académique
-  anneeAcademiqueId: {
-    type: DataTypes.UUID,
+  dateImport: {
+    type: DataTypes.DATE,
     allowNull: true,
-    field: 'annee_academique_id'
+    field: 'date_import',
+    comment: 'Date du dernier import Excel'
   }
 
 }, {
-  freezeTableName: true // Empêche la pluralisation automatique
+  freezeTableName: true,
+  timestamps: true,
+  underscored: true,
+  
+  // Scopes pour filtrer automatiquement les éléments archivés
+  defaultScope: {
+    where: { estArchive: false }
+  },
+  scopes: {
+    archived: { 
+      where: { estArchive: true } 
+    },
+    all: { 
+      where: {} 
+    }
+  }
 });
 
 module.exports = Cours;

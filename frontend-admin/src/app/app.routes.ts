@@ -26,6 +26,10 @@ export const routes: Routes = [
         loadComponent: () => import('./presentation/features/users/users.component').then(m => m.UsersComponent)
       },
       {
+        path: 'admins',
+        loadComponent: () => import('./presentation/features/admins/admins.component').then(m => m.AdminsComponent)
+      },
+      {
         path: 'students',
         loadComponent: () => import('./presentation/features/students/students.component').then(m => m.StudentsComponent)
       },
@@ -46,6 +50,10 @@ export const routes: Routes = [
         loadComponent: () => import('./presentation/features/classes/classes.component').then(m => m.ClassesComponent)
       },
       {
+        path: 'schools',
+        loadComponent: () => import('./presentation/features/schools/schools.component').then(m => m.SchoolsComponent)
+      },
+      {
         path: 'associations',
         loadComponent: () => import('./presentation/features/associations/associations.component').then(m => m.AssociationsComponent)
       },
@@ -60,10 +68,6 @@ export const routes: Routes = [
       {
         path: 'evaluations/:id',
         loadComponent: () => import('./presentation/features/evaluation-detail/evaluation-detail.component').then(m => m.EvaluationDetailComponent)
-      },
-      {
-        path: 'evaluations/:id/submissions',
-        loadComponent: () => import('./presentation/features/evaluation-submissions/evaluation-submissions.component').then(m => m.EvaluationSubmissionsComponent)
       },
       {
         path: 'evaluations/:id/preview',

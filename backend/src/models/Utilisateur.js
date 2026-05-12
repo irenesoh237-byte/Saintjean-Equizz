@@ -31,21 +31,18 @@ const Utilisateur = sequelize.define('Utilisateur', {
     allowNull: false,
     unique: true,
     validate: {
-      // Valider le format de l'email
-      isEmail: {
-        msg: 'L\'adresse email doit être valide'
-      },
       isEmailCustom(value) {
-        // Regex stricte pour valider le format : prenom.nom@saintjeaningenieur.org
-        // Accepte UNIQUEMENT les lettres non accentuées (a-z, A-Z), pas de chiffres ni d'accents
-        const emailRegex = /^[a-zA-Z]+\.[a-zA-Z]+@saintjeaningenieur\.org$/;
-        if (!emailRegex.test(value)) {
-          throw new Error('Le format de l\'email doit être prenom.nom@saintjeaningenieur.org (lettres non accentuées uniquement, sans chiffres)');
+        // Validation format prenom.nom@... (lettres uniquement, sans chiffres, sans accents)
+        const standardFormat = /^[a-zA-Z]+\.[a-zA-Z]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        if (!standardFormat.test(value)) {
+          throw new Error('Le format de l\'email doit être prenom.nom@domaine.org (lettres non accentuées uniquement)');
         }
-        // Vérifier que le domaine est exactement @saintjeaningenieur.org
-        if (!value.endsWith('@saintjeaningenieur.org')) {
-          throw new Error('L\'email doit se terminer par @saintjeaningenieur.org');
-        }
+
+        const domain = value.split('@')[1];
+        const isSJDomain = domain === 'universitesaintjean.org';
+
+        // Note: La validation du rôle par domaine est faite dans un hook beforeValidate 
+        // car 'this.role' n'est pas fiable ici selon les versions de Sequelize
       }
     }
   },
@@ -54,9 +51,45 @@ const Utilisateur = sequelize.define('Utilisateur', {
     type: DataTypes.STRING(255),
     allowNull: true,
   },
+
+  dateImport: {
+    type: DataTypes.DATE,
+    allowNull: true,
+    field: 'date_import',
+    comment: 'Date du dernier import Excel'
+  },
+
+  role: {
+    type: DataTypes.ENUM('SUPER-ADMIN', 'ADMIN', 'ENSEIGNANT', 'ETUDIANT'),
+    allowNull: true, // Peut être null pendant la phase initiale ou pour certains tests
+  }
 }, {
-// Ajout des Hooks
+  tableName: 'utilisateurs',
+  timestamps: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at',
+  underscored: true,
+  paranoid: true,
+  deletedAt: 'deleted_at',
+  // Ajout des Hooks
   hooks: {
+    beforeValidate: (utilisateur) => {
+      if (utilisateur.email) {
+        const domain = utilisateur.email.split('@')[1];
+        const isSJDomain = domain === 'universitesaintjean.org';
+
+        // Si c'est un Super-Admin, il DOIT avoir le domaine saintjean
+        if (utilisateur.role === 'SUPER-ADMIN' && !isSJDomain) {
+          throw new Error('Les Super-Administrateurs doivent utiliser un email @universitesaintjean.org');
+        }
+        
+        // Si ce n'est PAS un Super-Admin (donc Admin, Enseignant, Etudiant ou indéfini), il ne doit PAS avoir le domaine saintjean
+        // On permet isSJDomain UNIQUEMENT si le rôle est explicitement SUPER-ADMIN
+        if (isSJDomain && utilisateur.role !== 'SUPER-ADMIN') {
+          throw new Error('Le domaine @universitesaintjean.org est réservé aux Super-Administrateurs');
+        }
+      }
+    },
     beforeSave: async (utilisateur) => {
       if (utilisateur.changed('motDePasseHash') && utilisateur.motDePasseHash) {
         const salt = await bcrypt.genSalt(10);

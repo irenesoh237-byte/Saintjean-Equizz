@@ -9,9 +9,11 @@ class StudentController {
       include: [
         {
           model: Etudiant,
+          as: 'Etudiant',
           include: [
             {
               model: Classe,
+              as: 'Classe',
               attributes: ['id', 'nom', 'niveau']
             }
           ]
@@ -36,6 +38,13 @@ class StudentController {
         niveau: utilisateur.Etudiant.Classe.niveau
       } : null
     });
+  });
+
+  getHistory = asyncHandler(async (req, res) => {
+    const etudiantId = req.user.id;
+    const statsService = require('../services/stats.service');
+    const history = await statsService.getStudentHistory(etudiantId);
+    res.status(200).json(history);
   });
 }
 

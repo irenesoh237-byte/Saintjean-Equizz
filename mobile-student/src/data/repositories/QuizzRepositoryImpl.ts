@@ -1,6 +1,7 @@
 import { QuizzRepository } from '../../domain/repositories/QuizzRepository';
 import { Evaluation } from '../../domain/entities/Evaluation';
 import { Quizz, QuizzSubmission } from '../../domain/entities/Quizz';
+import { QuizzHistory } from '../../domain/entities/QuizzHistory';
 import { QuizzDataSource } from '../datasources/QuizzDataSource';
 
 /**
@@ -18,7 +19,15 @@ export class QuizzRepositoryImpl implements QuizzRepository {
     return this.quizzDataSource.getQuizzDetails(id);
   }
 
-  async submitAnswers(quizzId: string, submission: QuizzSubmission): Promise<void> {
+  async submitAnswers(
+    quizzId: string,
+    submission: QuizzSubmission,
+    _options?: { evaluationId?: string; userId?: string },
+  ): Promise<void> {
     return this.quizzDataSource.submitAnswers(quizzId, submission);
+  }
+
+  async getQuizzHistory(): Promise<QuizzHistory[]> {
+    return this.quizzDataSource.getQuizzHistory();
   }
 }

@@ -5,6 +5,7 @@ const { Sequelize, DataTypes } = require('sequelize');
 
 // --- Importation de tous les modèles ---
 const Utilisateur = require('./Utilisateur');
+const Superadministrateur = require('./Superadministrateur');
 const Administrateur = require('./Administrateur');
 const Enseignant = require('./Enseignant');
 const Etudiant = require('./Etudiant');
@@ -24,6 +25,7 @@ const AnalyseReponse = require('./AnalyseReponse');
 const PasswordResetToken = require('./PasswordResetToken');
 const DeviceToken = require('./DeviceToken');
 const NotificationPreference = require('./NotificationPreference');
+const HistoriqueEtudiant = require('./HistoriqueEtudiant');
 
 // --- Centralisation dans un objet 'db' ---
 const db = {};
@@ -31,6 +33,7 @@ const db = {};
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
 db.Utilisateur = Utilisateur;
+db.Superadministrateur = Superadministrateur;
 db.Administrateur = Administrateur;
 db.Enseignant = Enseignant;
 db.Etudiant = Etudiant;
@@ -50,22 +53,28 @@ db.AnalyseReponse = AnalyseReponse;
 db.PasswordResetToken = PasswordResetToken;
 db.DeviceToken = DeviceToken;
 db.NotificationPreference = NotificationPreference;
-db.DeviceToken = DeviceToken;
-db.NotificationPreference = NotificationPreference;
+db.HistoriqueEtudiant = HistoriqueEtudiant;
 
 // --- Définition de toutes les Relations (Associations) ---
 
 // --- 1. Héritage des Utilisateurs (Relations 1-à-1) ---
-Utilisateur.hasOne(Administrateur, { foreignKey: 'id', onDelete: 'CASCADE' });
+Utilisateur.hasOne(Superadministrateur, { foreignKey: 'id', as: 'Superadministrateur', onDelete: 'CASCADE' });
+Superadministrateur.belongsTo(Utilisateur, { foreignKey: 'id' });
+
+Utilisateur.hasOne(Administrateur, { foreignKey: 'id', as: 'Administrateur', onDelete: 'CASCADE' });
 Administrateur.belongsTo(Utilisateur, { foreignKey: 'id' });
 
-Utilisateur.hasOne(Enseignant, { foreignKey: 'id', onDelete: 'CASCADE' });
+Utilisateur.hasOne(Enseignant, { foreignKey: 'id', as: 'Enseignant', onDelete: 'CASCADE' });
 Enseignant.belongsTo(Utilisateur, { foreignKey: 'id' });
 
-Utilisateur.hasOne(Etudiant, { foreignKey: 'id', onDelete: 'CASCADE' });
+Utilisateur.hasOne(Etudiant, { foreignKey: 'id', as: 'Etudiant', onDelete: 'CASCADE' });
 Etudiant.belongsTo(Utilisateur, { foreignKey: 'id' });
 
 // --- 2. Structure Académique ---
+// Relation Administrateur - Ecole
+Ecole.hasMany(Administrateur, { foreignKey: { name: 'ecole_id', allowNull: false } });
+Administrateur.belongsTo(Ecole, { foreignKey: 'ecole_id', as: 'Ecole' });
+
 Ecole.hasMany(Classe, { foreignKey: { name: 'ecole_id', allowNull: false } });
 Classe.belongsTo(Ecole, { foreignKey: 'ecole_id' });
 
@@ -76,7 +85,10 @@ AnneeAcademique.hasMany(Semestre, { foreignKey: { name: 'annee_academique_id', a
 Semestre.belongsTo(AnneeAcademique, { foreignKey: 'annee_academique_id' });
 
 AnneeAcademique.hasMany(Cours, { foreignKey: { name: 'annee_academique_id', allowNull: true } });
-Cours.belongsTo(AnneeAcademique, { foreignKey: 'annee_academique_id' });
+Cours.belongsTo(AnneeAcademique, { foreignKey: 'annee_academique_id', as: 'AnneeAcademique' });
+
+AnneeAcademique.hasMany(Evaluation, { foreignKey: { name: 'annee_academique_id', allowNull: false } });
+Evaluation.belongsTo(AnneeAcademique, { foreignKey: 'annee_academique_id', as: 'AnneeAcademique' });
 
 Semestre.hasMany(Cours, { foreignKey: { name: 'semestre_id', allowNull: false } });
 Cours.belongsTo(Semestre, { foreignKey: 'semestre_id' });
@@ -88,13 +100,16 @@ Classe.hasMany(Etudiant, { foreignKey: 'classe_id' });
 Etudiant.belongsTo(Classe, { foreignKey: 'classe_id' });
 
 // Relation Plusieurs-à-Plusieurs entre Cours et Classe
-const CoursClasse = sequelize.define('CoursClasse', {}, { freezeTableName: true, paranoid: false, underscored: true }); // Table de jonction simple
+const CoursClasse = sequelize.define('CoursClasse', {}, { tableName: 'cours_classes', freezeTableName: true, paranoid: false, underscored: true }); // Table de jonction simple
 Cours.belongsToMany(Classe, { through: CoursClasse });
 Classe.belongsToMany(Cours, { through: CoursClasse });
 
 
 // --- 3. Processus d'Évaluation (Composition) ---
-Administrateur.hasMany(Evaluation, { foreignKey: { name: 'administrateur_id', allowNull: false } });
+Superadministrateur.hasMany(Evaluation, { foreignKey: { name: 'superadministrateur_id', allowNull: true } });
+Evaluation.belongsTo(Superadministrateur, { foreignKey: 'superadministrateur_id' });
+
+Administrateur.hasMany(Evaluation, { foreignKey: { name: 'administrateur_id', allowNull: true } });
 Evaluation.belongsTo(Administrateur, { foreignKey: 'administrateur_id' });
 
 Cours.hasMany(Evaluation, { foreignKey: { name: 'cours_id', allowNull: false } });
@@ -135,7 +150,7 @@ Notification.belongsTo(Evaluation, { foreignKey: 'evaluation_id' });
 // Relation Plusieurs-à-Plusieurs entre Notification et Etudiant (avec statut de lecture)
 const NotificationEtudiant = sequelize.define('NotificationEtudiant', {
   estLue: { type: DataTypes.BOOLEAN, defaultValue: false }
-}, { freezeTableName: true, paranoid: false, underscored: true });
+}, { tableName: 'notification_etudiants', freezeTableName: true, paranoid: false, underscored: true });
 Etudiant.belongsToMany(Notification, { through: NotificationEtudiant });
 Notification.belongsToMany(Etudiant, { through: NotificationEtudiant });
 
@@ -146,8 +161,9 @@ Evaluation.belongsToMany(Classe, { through: EvaluationClasse });
 Classe.belongsToMany(Evaluation, { through: EvaluationClasse });
 
 // --- 6. Password Reset Tokens ---
-Utilisateur.hasMany(PasswordResetToken, { foreignKey: { name: 'utilisateur_id', allowNull: false }, onDelete: 'CASCADE' });
-PasswordResetToken.belongsTo(Utilisateur, { foreignKey: 'utilisateur_id' });
+// Désactivé temporairement - problème de compatibilité de clé étrangère
+// Utilisateur.hasMany(PasswordResetToken, { foreignKey: { name: 'utilisateur_id', allowNull: false }, onDelete: 'CASCADE' });
+// PasswordResetToken.belongsTo(Utilisateur, { foreignKey: 'utilisateur_id' });
 
 // --- 7. Push Notifications ---
 Utilisateur.hasMany(DeviceToken, { foreignKey: { name: 'utilisateur_id', allowNull: false }, onDelete: 'CASCADE' });
@@ -155,5 +171,19 @@ DeviceToken.belongsTo(Utilisateur, { foreignKey: 'utilisateur_id' });
 
 Utilisateur.hasOne(NotificationPreference, { foreignKey: { name: 'utilisateur_id', allowNull: false }, onDelete: 'CASCADE' });
 NotificationPreference.belongsTo(Utilisateur, { foreignKey: 'utilisateur_id' });
+
+// --- 8. Historique Étudiant ---
+Etudiant.hasMany(HistoriqueEtudiant, { foreignKey: { name: 'etudiant_id', allowNull: false }, onDelete: 'CASCADE' });
+HistoriqueEtudiant.belongsTo(Etudiant, { foreignKey: 'etudiant_id' });
+
+Ecole.hasMany(HistoriqueEtudiant, { foreignKey: { name: 'ecole_id', allowNull: false } });
+HistoriqueEtudiant.belongsTo(Ecole, { foreignKey: 'ecole_id' });
+
+Classe.hasMany(HistoriqueEtudiant, { foreignKey: { name: 'classe_id', allowNull: false } });
+HistoriqueEtudiant.belongsTo(Classe, { foreignKey: 'classe_id' });
+
+// --- 8. Relation Admin à École (pour Admin scolaires) ---
+Ecole.hasMany(Administrateur, { foreignKey: { name: 'ecole_id', allowNull: true } });
+Administrateur.belongsTo(Ecole, { foreignKey: 'ecole_id' });
 
 module.exports = db;

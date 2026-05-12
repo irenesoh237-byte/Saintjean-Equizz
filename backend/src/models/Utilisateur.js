@@ -31,20 +31,16 @@ const Utilisateur = sequelize.define('Utilisateur', {
     allowNull: false,
     unique: true,
     validate: {
-      // Valider le format de l'email
-      isEmail: {
-        msg: 'L\'adresse email doit être valide'
-      },
       isEmailCustom(value) {
-        // Regex stricte pour valider le format : prenom.nom@saintjeaningenieur.org
-        // Accepte UNIQUEMENT les lettres non accentuées (a-z, A-Z), pas de chiffres ni d'accents
-        const emailRegex = /^[a-zA-Z]+\.[a-zA-Z]+@saintjeaningenieur\.org$/;
-        if (!emailRegex.test(value)) {
-          throw new Error('Le format de l\'email doit être prenom.nom@saintjeaningenieur.org (lettres non accentuées uniquement, sans chiffres)');
+        const superAdminFormat = /^[a-zA-Z]+\.[a-zA-Z]+@universitesaintjean\.org$/;
+        if (superAdminFormat.test(value)) {
+          return;
         }
-        // Vérifier que le domaine est exactement @saintjeaningenieur.org
-        if (!value.endsWith('@saintjeaningenieur.org')) {
-          throw new Error('L\'email doit se terminer par @saintjeaningenieur.org');
+
+        const standardFormat = /^[a-zA-Z]+\.[a-zA-Z]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+        if (!standardFormat.test(value)) {
+          throw new Error('Le format de l\'email doit être prenom.nom@domaine.org (lettres non accentuées uniquement, sans chiffres) ou prenom.nom@universitesaintjean.org pour SuperAdmin');
         }
       }
     }
@@ -54,8 +50,22 @@ const Utilisateur = sequelize.define('Utilisateur', {
     type: DataTypes.STRING(255),
     allowNull: true,
   },
+
+  dateImport: {
+    type: DataTypes.DATE,
+    allowNull: true,
+    field: 'date_import',
+    comment: 'Date du dernier import Excel'
+  }
 }, {
-// Ajout des Hooks
+  tableName: 'utilisateurs',
+  timestamps: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at',
+  underscored: true,
+  paranoid: true,
+  deletedAt: 'deleted_at',
+  // Ajout des Hooks
   hooks: {
     beforeSave: async (utilisateur) => {
       if (utilisateur.changed('motDePasseHash') && utilisateur.motDePasseHash) {

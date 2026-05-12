@@ -8,14 +8,9 @@ const PasswordResetToken = sequelize.define('PasswordResetToken', {
     autoIncrement: true
   },
   utilisateurId: {
-    type: DataTypes.INTEGER,
+    type: DataTypes.STRING(36), // UUID
     allowNull: false,
-    field: 'utilisateur_id',
-    references: {
-      model: 'utilisateurs',
-      key: 'id'
-    },
-    onDelete: 'CASCADE'
+    field: 'utilisateur_id'
   },
   token: {
     type: DataTypes.STRING(255),
@@ -36,13 +31,23 @@ const PasswordResetToken = sequelize.define('PasswordResetToken', {
     type: DataTypes.STRING(45),
     allowNull: true,
     field: 'ip_address'
+  },
+  // Définir explicitement les champs de timestamp
+  createdAt: {
+    type: DataTypes.DATE,
+    allowNull: false,
+    field: 'created_at'
+  },
+  updatedAt: {
+    type: DataTypes.DATE,
+    allowNull: false,
+    field: 'updated_at'
   }
 }, {
   tableName: 'password_reset_tokens',
   timestamps: true,
   underscored: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at'
+  paranoid: false
 });
 
 module.exports = PasswordResetToken;

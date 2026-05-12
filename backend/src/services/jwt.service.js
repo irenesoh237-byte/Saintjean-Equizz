@@ -14,9 +14,19 @@ class JwtService {
       id: utilisateur.id,
       email: utilisateur.email,
       // On détermine le rôle de l'utilisateur en regardant quel profil est attaché
-      role: utilisateur.Administrateur ? 'admin' : (utilisateur.Enseignant ? 'enseignant' : 'etudiant'),
+      role: utilisateur.Superadministrateur ? 'super-admin' : 
+            (utilisateur.Administrateur ? 'admin' : 
+            (utilisateur.Enseignant ? 'enseignant' : 'etudiant')),
       type: 'access'
     };
+
+    // Ajouter les informations d'administration si l'utilisateur est admin
+    if (utilisateur.Administrateur) {
+      payload.adminType = utilisateur.Administrateur.type; // SUPERADMIN ou ADMIN
+      if (utilisateur.Administrateur.ecole_id) {
+        payload.ecoleId = utilisateur.Administrateur.ecole_id; // undefined pour SuperAdmin, UUID pour Admin scolaire
+      }
+    }
 
     return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
   }

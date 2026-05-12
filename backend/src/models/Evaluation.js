@@ -47,8 +47,58 @@ const Evaluation = sequelize.define('Evaluation', {
     defaultValue: 'BROUILLON',
   },
 
+  estArchive: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+    allowNull: false,
+    field: 'est_archive'
+  },
+
+  superadministrateur_id: {
+    type: DataTypes.UUID,
+    allowNull: true,
+    references: {
+      model: 'superadministrateurs',
+      key: 'id'
+    }
+  },
+
+  administrateur_id: {
+    type: DataTypes.UUID,
+    allowNull: true,
+    references: {
+      model: 'administrateurs',
+      key: 'id'
+    }
+  },
+
+  cours_id: {
+    type: DataTypes.UUID,
+    allowNull: false,
+    references: {
+      model: 'cours',
+      key: 'id'
+    }
+  }
+
 }, {
-  freezeTableName: true // Empêche la pluralisation automatique
+  tableName: 'evaluations',
+  freezeTableName: true,
+  timestamps: true,
+  underscored: true,
+  
+  // Scopes pour filtrer automatiquement les éléments archivés
+  defaultScope: {
+    where: { estArchive: false }
+  },
+  scopes: {
+    archived: { 
+      where: { estArchive: true } 
+    },
+    all: { 
+      where: {} 
+    }
+  }
 });
 
 module.exports = Evaluation;
